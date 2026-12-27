@@ -1,5 +1,26 @@
 import { Track } from '../types';
 
+// Scene backgrounds. Kept as stops (not just a CSS string) so snapshots can
+// repaint the same gradient behind the transparent WebGL buffer.
+export type Gradient = { from: string; to: string; fromStop: number };
+
+export const TRACKS_GRADIENT: Gradient = {
+  from: '#11e8bb',
+  to: '#8200c9',
+  fromStop: 0,
+};
+export const ARTISTS_GRADIENT: Gradient = {
+  from: '#2941AB',
+  to: '#1ed760',
+  fromStop: 0.6,
+};
+
+export const gradientCSS = ({ from, to, fromStop }: Gradient) =>
+  `linear-gradient(to bottom, ${from} ${fromStop * 100}%, ${to} 100%)`;
+
+export const TRACKS_BACKGROUND = gradientCSS(TRACKS_GRADIENT);
+export const ARTISTS_BACKGROUND = gradientCSS(ARTISTS_GRADIENT);
+
 export const satelliteTrack: Track = {
   album: {
     album_type: 'album',

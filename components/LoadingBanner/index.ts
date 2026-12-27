@@ -1,1 +1,0 @@
-import LoadingBanner from './LoadingBanner';

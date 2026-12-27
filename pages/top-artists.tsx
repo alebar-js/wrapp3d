@@ -1,92 +1,64 @@
-import { motion } from "framer-motion-3d";
-import { useEffect, useState } from "react";
-import { LayoutName, Artist, Track } from "../types";
-import { getVariants } from "../lib/layouts";
-import Banner from "../components/Banner/Banner";
-import useLoading from "../lib/hooks/useLoading";
-import { BannerCanvas } from "../components/BannerCanvas";
-
-const LAYOUT_NAMES: LayoutName[] = ["helix", "grid", "sphere"];
-
-const fetchArtists = () => {
-  return fetch(
-    "/api/spotify/user/top?type=artists&limit=50&timeRange=long_term"
-  )
-    .then((res) => {
-      return res.json();
-    })
-    .then((data) => {
-      let artists: Array<Artist> = [];
-      data.forEach((item: Artist) => {
-        artists = [...artists, item];
-      });
-      return artists;
-    })
-    .catch((err) => console.log(err));
-};
+import { useCallback, useEffect, useState } from 'react';
+import { Artist, TimeRange } from '../types';
+import useLoading from '../lib/hooks/useLoading';
+import { fetchRelatedArtists, fetchTopArtists } from '../lib/spotifyClient';
+import { ArtistScene } from '../components/BannerScene';
 
 const TopArtistsPage = () => {
-  const [layout, setLayout] = useState<LayoutName>("helix");
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [getArtists, loading] = useLoading(fetchArtists);
+  const [timeRange, setTimeRange] = useState<TimeRange>('long_term');
+  const [error, setError] = useState<string | null>(null);
+  // Set while drilled into one artist's related artists.
+  const [relatedTo, setRelatedTo] = useState<Artist | null>(null);
+  const [getArtists, loading] = useLoading(fetchTopArtists);
+  const [getRelated, loadingRelated] = useLoading(fetchRelatedArtists);
+
+  const loadTop = useCallback(() => {
+    setError(null);
+    setRelatedTo(null);
+    getArtists(timeRange)
+      .then(setArtists)
+      .catch((err) => setError(err.message));
+  }, [getArtists, timeRange]);
 
   useEffect(() => {
-    getArtists().then((data) => setArtists(data));
-  }, []);
+    loadTop();
+  }, [loadTop]);
 
-  const getTopTrack = async (artistId?: string) => {
-    let track: Track;
-    track = await fetch(`/api/spotify/artist/${artistId}/random-top-track`)
-      .then((res) => res.json())
-      .catch((err) => console.log(err));
-    return track;
+  const exploreRelated = (artist: Artist) => {
+    setError(null);
+    setRelatedTo(artist);
+    getRelated(artist.id)
+      .then(setArtists)
+      .catch((err) => setError(err.message));
   };
 
   return (
-    <div
-      style={{
-        background: "linear-gradient(to bottom, #11e8bb 0%, #8200c9 100%)",
-      }}
-      className="w-full h-[calc(100vh-65px)]"
+    <ArtistScene
+      artists={artists}
+      loading={loading || loadingRelated}
+      error={error}
+      onRetry={loadTop}
+      timeRange={relatedTo ? undefined : timeRange}
+      onTimeRangeChange={relatedTo ? undefined : setTimeRange}
+      onExploreRelated={exploreRelated}
     >
-      <BannerCanvas
-        selectedLayout={layout}
-        layouts={LAYOUT_NAMES}
-        onLayoutChange={(newLayout) => setLayout(newLayout)}
-      >
-        {loading ? (
-          <>Loading</>
-        ) : (
-          artists.map((artist, i) => {
-            return (
-              <motion.group
-                animate={layout}
-                transition={{
-                  ease: "easeInOut",
-                  duration: Math.random() * 0.5 + 0.5,
-                }}
-                variants={getVariants(i)}
-                key={i}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Banner
-                  topText=""
-                  bottomText={artist.name}
-                  audioSource={""}
-                  textOn="hover"
-                  imageURL={artist.images[0].url}
-                  getAudioCallback={() => getTopTrack(artist.id)}
-                />
-              </motion.group>
-            );
-          })
-        )}
-      </BannerCanvas>
-    </div>
+      {relatedTo && (
+        <div className='absolute left-4 top-4 z-20 flex items-center gap-3 text-white'>
+          <button
+            onClick={loadTop}
+            className='rounded-full bg-white px-3 py-1.5 text-xs font-bold text-black'
+          >
+            ← Back to your top artists
+          </button>
+          <span className='text-xs'>Related to {relatedTo.name}</span>
+        </div>
+      )}
+    </ArtistScene>
   );
 };
 
-TopArtistsPage.title = "Top Artists";
+TopArtistsPage.title = 'Top Artists';
 TopArtistsPage.auth = true;
 
 export default TopArtistsPage;

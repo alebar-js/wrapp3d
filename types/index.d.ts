@@ -12,7 +12,8 @@ type SpotifyUrls = {
 };
 
 type Followers = {
-  href: string;
+  // Spotify always returns null here; the field is reserved.
+  href: string | null;
   total: number;
 };
 
@@ -28,8 +29,9 @@ export type SpotifyAPIResponse<T> = {
 
 export type Track = {
   album: Album;
-  artists: Artist[];
+  artists: SimplifiedArtist[];
   available_markets?: string[];
+  external_urls?: SpotifyUrls;
   id: string;
   name: string;
   preview_url: string;
@@ -41,18 +43,24 @@ export type PlaylistItem = {
   is_local: boolean;
   track: Track;
 };
-export type Artist = {
+// Nested artist references (on albums and tracks) are "simplified" objects:
+// no images, genres or follower counts.
+export type SimplifiedArtist = {
   name: string;
+  external_urls?: SpotifyUrls;
+  id?: string;
+  images?: Image[];
+};
+
+export type Artist = SimplifiedArtist & {
   genres?: string[];
   images: Image[];
-  external_urls?: SpotifyUrls;
   followers?: Followers;
-  id?: string;
 };
 
 export type Album = {
   album_type: string;
-  artists: Artist[];
+  artists: SimplifiedArtist[];
   images: Image[];
   id: string;
   name: string;
@@ -65,6 +73,8 @@ type Planet = {
 };
 
 type LayoutName = 'helix' | 'sphere' | 'table' | 'grid';
+
+export type TimeRange = 'short_term' | 'medium_term' | 'long_term';
 
 // @react-three/fiber
 type FontData = {

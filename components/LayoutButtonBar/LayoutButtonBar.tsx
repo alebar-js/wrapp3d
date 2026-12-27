@@ -1,31 +1,26 @@
-import React from "react";
-import { LayoutName } from "../../types";
-import styles from "./LayoutButtonBar.module.css";
-import LayoutButton from "./LayoutButton";
+import React from 'react';
+import { LayoutName } from '../../types';
+import ButtonBar from './ButtonBar';
 
 interface ILayoutButtonBarProps {
   onLayoutChange: (layout: LayoutName) => void;
   layouts: LayoutName[];
   selectedLayout: LayoutName;
 }
+
 const LayoutButtonBar = ({
   onLayoutChange,
   layouts,
   selectedLayout,
-}: ILayoutButtonBarProps) => {
-  return (
-    <div className={styles.container}>
-      {layouts.map((layout, i) => (
-        <LayoutButton
-          key={i}
-          onClick={() => onLayoutChange(layout)}
-          selected={selectedLayout === layout}
-        >
-          {layout.toUpperCase()}
-        </LayoutButton>
-      ))}
-    </div>
-  );
-};
+}: ILayoutButtonBarProps) => (
+  <ButtonBar
+    options={layouts.map((layout) => ({
+      value: layout,
+      label: layout.toUpperCase(),
+    }))}
+    selected={selectedLayout}
+    onChange={onLayoutChange}
+  />
+);
 
 export default LayoutButtonBar;

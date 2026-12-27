@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Artist, TimeRange } from '../types';
+import useLatest from '../lib/hooks/useLatest';
 import useLoading from '../lib/hooks/useLoading';
 import { fetchRelatedArtists, fetchTopArtists } from '../lib/spotifyClient';
 import { ArtistScene } from '../components/BannerScene';
@@ -12,25 +13,29 @@ const TopArtistsPage = () => {
   const [relatedTo, setRelatedTo] = useState<Artist | null>(null);
   const [getArtists, loading] = useLoading(fetchTopArtists);
   const [getRelated, loadingRelated] = useLoading(fetchRelatedArtists);
+  // Shared by both loads, since either can overtake the other.
+  const begin = useLatest();
 
   const loadTop = useCallback(() => {
+    const isLatest = begin();
     setError(null);
     setRelatedTo(null);
     getArtists(timeRange)
-      .then(setArtists)
-      .catch((err) => setError(err.message));
-  }, [getArtists, timeRange]);
+      .then((data) => isLatest() && setArtists(data))
+      .catch((err) => isLatest() && setError(err.message));
+  }, [begin, getArtists, timeRange]);
 
   useEffect(() => {
     loadTop();
   }, [loadTop]);
 
   const exploreRelated = (artist: Artist) => {
+    const isLatest = begin();
     setError(null);
     setRelatedTo(artist);
     getRelated(artist.id)
-      .then(setArtists)
-      .catch((err) => setError(err.message));
+      .then((data) => isLatest() && setArtists(data))
+      .catch((err) => isLatest() && setError(err.message));
   };
 
   return (

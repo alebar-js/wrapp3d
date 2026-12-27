@@ -81,14 +81,31 @@ export const getTargets = (n: number, vector: THREE.Vector3): RenderTargets => {
     helix: helixPositions(n, vector),
     sphere: spherePositions(n, vector),
     grid: grid(n),
-    '': Array.from({ length: 50 }).map(() => new THREE.Object3D()),
+    '': Array.from({ length: n }).map(() => new THREE.Object3D()),
   };
 };
 
-const targets = getTargets(50, new THREE.Vector3());
+// Spotify's top-items endpoint caps out at 50, which is what the pages request.
+export const DEFAULT_ITEM_COUNT = 50;
 
-export const getTargetForIndex = (i: number, layout: keyof RenderTargets) => {
-  let to = targets[layout][i];
+// Layout math only depends on the item count, so compute each set once and reuse it.
+const targetCache = new Map<number, RenderTargets>();
+
+const targetsFor = (n: number): RenderTargets => {
+  let cached = targetCache.get(n);
+  if (!cached) {
+    cached = getTargets(n, new THREE.Vector3());
+    targetCache.set(n, cached);
+  }
+  return cached;
+};
+
+export const getTargetForIndex = (
+  i: number,
+  layout: keyof RenderTargets,
+  total: number = DEFAULT_ITEM_COUNT
+) => {
+  let to = targetsFor(total)[layout][i];
   return {
     position: {
       x: to.position.x,
@@ -103,29 +120,24 @@ export const getTargetForIndex = (i: number, layout: keyof RenderTargets) => {
   };
 };
 
-export const getVariants = (i: number) => ({
-  sphere: {
-    x: targets.sphere[i].position.x,
-    y: targets.sphere[i].position.y,
-    z: targets.sphere[i].position.z,
-    rotateX: targets.sphere[i].rotation.x,
-    rotateY: targets.sphere[i].rotation.y,
-    rotateZ: targets.sphere[i].rotation.z,
-  },
-  helix: {
-    x: targets.helix[i].position.x,
-    y: targets.helix[i].position.y,
-    z: targets.helix[i].position.z,
-    rotateX: targets.helix[i].rotation.x,
-    rotateY: targets.helix[i].rotation.y,
-    rotateZ: targets.helix[i].rotation.z,
-  },
-  grid: {
-    x: targets.grid[i].position.x,
-    y: targets.grid[i].position.y,
-    z: targets.grid[i].position.z,
-    rotateX: targets.grid[i].rotation.x,
-    rotateY: targets.grid[i].rotation.y,
-    rotateZ: targets.grid[i].rotation.z,
-  },
-});
+export const getVariants = (i: number, total: number = DEFAULT_ITEM_COUNT) => {
+  const targets = targetsFor(total);
+
+  const variantFor = (layout: keyof RenderTargets) => {
+    const to = targets[layout][i];
+    return {
+      x: to.position.x,
+      y: to.position.y,
+      z: to.position.z,
+      rotateX: to.rotation.x,
+      rotateY: to.rotation.y,
+      rotateZ: to.rotation.z,
+    };
+  };
+
+  return {
+    sphere: variantFor('sphere'),
+    helix: variantFor('helix'),
+    grid: variantFor('grid'),
+  };
+};

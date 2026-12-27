@@ -8,8 +8,7 @@ type AudioContext = {
   changeVolume: (vol: number) => void;
   volume: number;
   status: PlayerStatus;
-}
-
+};
 
 //We first create a store
 export const AudioContext: React.Context<AudioContext> = createContext({

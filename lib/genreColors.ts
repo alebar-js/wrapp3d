@@ -4,9 +4,12 @@
 
 const FALLBACK_COLOR = '#ffffff';
 
-// Broad families first — Spotify's genre strings are long-tail and very
-// specific ("melodic drill", "chamber psych"), so match on substrings.
+// Spotify's genre strings are long-tail and very specific ("melodic drill",
+// "chamber psych"), so match on substrings. The first match wins, so families
+// whose names contain a broader keyword ("k-pop", "latin pop") must come first.
 const GENRE_FAMILIES: Array<[string[], string]> = [
+  [['k-pop', 'j-pop', 'c-pop'], '#ff2d95'],
+  [['latin', 'reggaeton', 'salsa', 'cumbia', 'bachata'], '#ff6b35'],
   [['hip hop', 'rap', 'drill', 'trap'], '#f5a623'],
   [['r&b', 'soul', 'funk', 'motown'], '#bd10e0'],
   [['rock', 'punk', 'grunge', 'metal'], '#d0021b'],
@@ -16,8 +19,6 @@ const GENRE_FAMILIES: Array<[string[], string]> = [
   [['jazz', 'blues', 'bossa'], '#f8e71c'],
   [['country', 'folk', 'americana', 'bluegrass'], '#8b572a'],
   [['classical', 'orchestra', 'opera', 'baroque'], '#9013fe'],
-  [['latin', 'reggaeton', 'salsa', 'cumbia', 'bachata'], '#ff6b35'],
-  [['k-pop', 'j-pop', 'c-pop'], '#ff2d95'],
 ];
 
 export const genreColor = (genres?: string[]): string => {

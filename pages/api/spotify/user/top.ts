@@ -1,11 +1,12 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { getSession } from 'next-auth/react';
 import { getUserTopItems } from '../../../../lib/spotify';
+import withSpotify from '../../../../lib/withSpotify';
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const session = await getSession({ req });
-  if (!session) return res.status(401).json({ error: 'Not authenticated' });
-
+const handler = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  refreshToken: string
+) => {
   var { timeRange, limit, type, offset } = req.query;
 
   timeRange = Array.isArray(timeRange) ? timeRange[0] : timeRange;
@@ -17,8 +18,6 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   offset = Array.isArray(offset) ? offset[0] : offset;
   const off = Number(offset) || 0;
 
-  const refreshToken = session.token.refreshToken;
-
   const response = await getUserTopItems(
     refreshToken,
     type,
@@ -29,4 +28,4 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   return res.json(response.data.items);
 };
 
-export default handler;
+export default withSpotify(handler);

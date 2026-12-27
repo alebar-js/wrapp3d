@@ -1,11 +1,4 @@
-import { JWT } from 'next-auth/jwt';
 import { SpotifyProfile } from 'next-auth/providers/spotify';
-
-declare module 'next-auth/client' {
-  export interface Session {
-    token: JWT;
-  }
-}
 
 type SpotifyUrls = {
   spotify: string;

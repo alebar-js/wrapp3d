@@ -1,11 +1,11 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { getSession } from 'next-auth/react';
 import {
   getArtist,
   getArtistRelated,
   getArtistTop,
   getTrack,
 } from '../../../../lib/spotify';
+import withSpotify from '../../../../lib/withSpotify';
 
 const relatedArtists = async (
   artistId: string,
@@ -35,20 +35,23 @@ const artistRandomTopTrack = async (
   res: NextApiResponse,
   refreshToken: string
 ) => {
-  const items = await getArtistTop(refreshToken, artistId);
+  const { data } = await getArtistTop(refreshToken, artistId);
+  if (!data.tracks?.length) {
+    return res.status(404).json({ error: 'No top tracks for this artist' });
+  }
   return res
     .status(200)
-    .json(
-      items.data.tracks[Math.floor(Math.random() * items.data.tracks.length)]
-    );
+    .json(data.tracks[Math.floor(Math.random() * data.tracks.length)]);
 };
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+const handler = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  refreshToken: string
+) => {
   const { slug } = req.query;
   const artistId = slug?.[0];
   const method = slug?.[1];
-  const session = await getSession({ req });
-  if (!session) return res.status(401).json({ error: 'Not authenticated' });
   if (!artistId) {
     return res.status(400).json({ error: 'Missing artist id' });
   }
@@ -58,18 +61,13 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
       return res.status(501).json({ error: 'Not implemented' });
     }
     case 'top-tracks': {
-      return artistTopTracks(artistId, req, res, session.token.refreshToken);
+      return artistTopTracks(artistId, req, res, refreshToken);
     }
     case 'related-artists': {
-      return relatedArtists(artistId, req, res, session.token.refreshToken);
+      return relatedArtists(artistId, req, res, refreshToken);
     }
     case 'random-top-track': {
-      return artistRandomTopTrack(
-        artistId,
-        req,
-        res,
-        session.token.refreshToken
-      );
+      return artistRandomTopTrack(artistId, req, res, refreshToken);
     }
     default: {
       return res.status(404).json({ error: `Unknown method '${method}'` });
@@ -77,4 +75,4 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
-export default handler;
+export default withSpotify(handler);

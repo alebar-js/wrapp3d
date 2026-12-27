@@ -1,6 +1,6 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import { getSession } from 'next-auth/react';
 import { getPlaylist } from '../../../../lib/spotify';
+import withSpotify from '../../../../lib/withSpotify';
 
 const getPlaylistById = async (
   playlistId: string,
@@ -11,15 +11,16 @@ const getPlaylistById = async (
   return res.status(200).json(response.data);
 };
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
+const handler = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  refreshToken: string
+) => {
   const { slug } = req.query;
   const playlistId = slug?.[0];
-  const session = await getSession({ req });
-  if (!session) return res.status(401).json({ error: 'Not authenticated' });
-
   if (!playlistId)
     return res.status(400).json({ error: 'Missing playlist id' });
-  return getPlaylistById(playlistId, res, session.token.refreshToken);
+  return getPlaylistById(playlistId, res, refreshToken);
 };
 
-export default handler;
+export default withSpotify(handler);

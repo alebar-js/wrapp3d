@@ -1,14 +1,15 @@
 import { getUserPlaylists } from '../../../../lib/spotify';
-import { getSession } from 'next-auth/react';
+import withSpotify from '../../../../lib/withSpotify';
 import { NextApiRequest, NextApiResponse } from 'next';
 
-const handler = async (req: NextApiRequest, res: NextApiResponse) => {
-  const session = await getSession({ req });
-  if (!session) return res.status(401).json({ error: 'Not authenticated' });
-
-  const response = await getUserPlaylists(session.token.refreshToken);
+const handler = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  refreshToken: string
+) => {
+  const response = await getUserPlaylists(refreshToken);
 
   return res.status(200).json(response.data);
 };
 
-export default handler;
+export default withSpotify(handler);

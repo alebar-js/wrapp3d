@@ -6,6 +6,14 @@ const basic = Buffer.from(`${client_id}:${client_secret}`).toString('base64');
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const TOKEN_API = 'https://accounts.spotify.com/api/token';
 
+// Carries only Spotify's error code, so it is safe to log.
+export class SpotifyAuthError extends Error {
+  constructor(public code: string) {
+    super(`Spotify token refresh failed: ${code}`);
+    this.name = 'SpotifyAuthError';
+  }
+}
+
 type CachedToken = { access_token: string; expiresAt: number };
 
 // Every request used to buy a fresh access token, costing an extra round-trip
@@ -27,7 +35,11 @@ const requestAccessToken = async (refreshToken: string) => {
         'user-read-private user-read-email user-read-playback-position user-top-read user-read-recently-played',
     }),
   });
-  return response.json();
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.access_token) {
+    throw new SpotifyAuthError(body.error ?? `http_${response.status}`);
+  }
+  return body;
 };
 
 export const getAccessToken = async (
@@ -39,16 +51,14 @@ export const getAccessToken = async (
   }
 
   const token = await requestAccessToken(refreshToken);
-  if (token.access_token) {
-    tokenCache.set(refreshToken, {
-      access_token: token.access_token,
-      // expires_in is seconds; fall back to a conservative 30 minutes.
-      expiresAt:
-        Date.now() +
-        (Number(token.expires_in) * 1000 || 1_800_000) -
-        TOKEN_EXPIRY_MARGIN_MS,
-    });
-  }
+  tokenCache.set(refreshToken, {
+    access_token: token.access_token,
+    // expires_in is seconds; fall back to a conservative 30 minutes.
+    expiresAt:
+      Date.now() +
+      (Number(token.expires_in) * 1000 || 1_800_000) -
+      TOKEN_EXPIRY_MARGIN_MS,
+  });
   return token;
 };
 

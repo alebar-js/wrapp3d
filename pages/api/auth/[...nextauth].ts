@@ -18,7 +18,7 @@ const options: NextAuthOptions = {
           id: profile.id,
           name: profile.display_name,
           email: profile.email,
-          image: profile.images?.[0].url,
+          image: profile.images?.[0]?.url,
         };
       },
     }),
@@ -35,9 +35,8 @@ const options: NextAuthOptions = {
       }
       return token;
     },
-    session: async ({ token, session }) => {
-      return { ...session, token };
-    },
+    // No session callback: the session is readable by browser JS, so the token
+    // must not be copied onto it. API routes read it via lib/withSpotify.
   },
 };
 

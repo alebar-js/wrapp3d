@@ -1,0 +1,27 @@
+# `next export` cannot build a project with API routes, and GitHub Pages cannot
+# run next-auth or the Spotify proxies, so the old Pages deploy workflow was
+# removed. Deploy to a Node host (Vercel) instead; this workflow just checks the
+# build.
+name: CI
+
+on:
+  push:
+    branches: ['master']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXTAUTH_SECRET: build-time-placeholder

@@ -37,9 +37,9 @@ const TrackScene = ({
     renderBanner={(track, select) => (
       <Banner
         topText={track.name}
-        bottomText={track.artists[0].name}
+        bottomText={track.artists[0]?.name ?? ''}
         audioSource={track.preview_url}
-        imageURL={track.album.images[0].url}
+        imageURL={track.album.images[0]?.url}
         textOn='hover'
         // Spotify has no preview for a fair share of tracks.
         disabled={!track.preview_url}

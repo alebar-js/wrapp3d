@@ -9,7 +9,7 @@ import { Gradient } from '../../util/constants';
 
 const LAYOUT_NAMES: LayoutName[] = ['helix', 'grid', 'sphere'];
 
-interface BannerSceneProps<T> {
+interface BannerSceneProps<T extends { id?: string }> {
   items: T[];
   loading: boolean;
   background: string;
@@ -27,7 +27,7 @@ interface BannerSceneProps<T> {
   children?: React.ReactNode;
 }
 
-const BannerScene = <T,>({
+const BannerScene = <T extends { id?: string }>({
   items,
   loading,
   background,
@@ -145,7 +145,9 @@ const BannerScene = <T,>({
               duration: Math.random() * 0.5 + 0.5,
             }}
             variants={getVariants(i, items.length)}
-            key={i}
+            // Remount when the item or its slot changes: banners hold per-item
+            // state, and framer only re-reads variants when the label changes.
+            key={`${items.length}-${i}-${item.id ?? ''}`}
             onClick={(e) => e.stopPropagation()}
           >
             {renderBanner(item, () => setSelected(item))}

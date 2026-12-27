@@ -2,6 +2,8 @@ import { useState, useContext, createContext } from 'react';
 type PlayerStatus = 'idle' | 'playing' | 'paused';
 type AudioContext = {
   currentSong: string;
+  /** Preview URL of the current song. Titles are not unique; this is. */
+  currentSource: string;
   setSong: (song: string, songTitle: string) => void;
   pauseSong: () => void;
   resumeSong: () => void;
@@ -13,6 +15,7 @@ type AudioContext = {
 //We first create a store
 export const AudioContext: React.Context<AudioContext> = createContext({
   currentSong: '',
+  currentSource: '',
   setSong: (s: string, st: string) => {},
   pauseSong: () => {},
   resumeSong: () => {},
@@ -37,6 +40,7 @@ type AudioProvider = {
 export const AudioProvider: React.FC<AudioProvider> = ({ children }) => {
   const [song, _setSong] = useState<HTMLAudioElement>();
   const [currentSong, setCurrentSong] = useState('');
+  const [currentSource, setCurrentSource] = useState('');
   const [volume, _changeVolume] = useState(0.35);
   const [status, setStatus] = useState<PlayerStatus>('idle');
 
@@ -48,6 +52,7 @@ export const AudioProvider: React.FC<AudioProvider> = ({ children }) => {
     newSong.onended = () => setStatus('idle');
     setStatus('playing');
     setCurrentSong(songTitle);
+    setCurrentSource(url);
     _setSong(newSong);
   };
 
@@ -72,6 +77,7 @@ export const AudioProvider: React.FC<AudioProvider> = ({ children }) => {
     <AudioContext.Provider
       value={{
         currentSong,
+        currentSource,
         setSong,
         pauseSong,
         volume,

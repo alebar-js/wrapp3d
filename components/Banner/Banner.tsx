@@ -1,16 +1,17 @@
-import { useState, useMemo } from 'react';
-import { useLoader } from 'react-three-fiber';
+import { Suspense, useState, useMemo } from 'react';
 import { Track } from '../../types';
 import * as THREE from 'three';
 import { motion } from 'framer-motion-3d';
 import { Center, Text } from '@react-three/drei';
-import { ThreeEvent } from '@react-three/fiber';
+import { ThreeEvent, useLoader } from '@react-three/fiber';
 import { useAudio } from '../../lib/hooks/AudioPlayer';
+import ArtworkBoundary from './ArtworkBoundary';
 
 type TrackBannerProps = {
   topText: string;
   bottomText: string;
-  imageURL: string;
+  /** Missing or unloadable artwork falls back to a plain box. */
+  imageURL?: string;
   audioSource?: string;
   textOn: 'always' | 'hover' | 'click';
   getAudioCallback?: () => Promise<Track>;
@@ -21,29 +22,32 @@ type TrackBannerProps = {
   onSelect?: () => void;
 };
 
-const ACTIVE_COLOR = '#1ed760';
+type BannerBoxProps = Omit<TrackBannerProps, 'imageURL'> & {
+  texture: THREE.Texture | null;
+};
 
-const TrackBanner = ({
+const ACTIVE_COLOR = '#1ed760';
+const NO_ARTWORK_COLOR = '#333333';
+
+const BannerBox = ({
   topText,
   bottomText,
-  imageURL,
+  texture,
   audioSource,
   textOn,
   getAudioCallback,
   accentColor = '#ffffff',
   disabled = false,
   onSelect,
-}: TrackBannerProps) => {
-  const { setSong, pauseSong, currentSong, status, resumeSong } = useAudio();
+}: BannerBoxProps) => {
+  const { setSong, pauseSong, currentSource, status, resumeSong } = useAudio();
   const [clicked, click] = useState(false);
   const [hovered, hover] = useState(false);
-  // Artist banners only learn their track title after the click fetch.
-  const [playingTitle, setPlayingTitle] = useState<string>('');
+  // Artist banners only learn their preview URL after the click fetch.
+  const [fetchedSource, setFetchedSource] = useState('');
 
-  const texture = useLoader(THREE.TextureLoader, imageURL);
-
-  const title = audioSource ? topText : playingTitle;
-  const isActive = !!title && currentSong === title;
+  const source = audioSource || fetchedSource;
+  const isActive = !!source && currentSource === source;
 
   // Rebuilding six materials on every render allocated GPU state for nothing.
   const materials = useMemo(() => {
@@ -54,6 +58,7 @@ const TrackBanner = ({
     });
     const face = new THREE.MeshBasicMaterial({
       map: texture,
+      color: texture ? 0xffffff : NO_ARTWORK_COLOR,
       transparent: disabled,
       opacity: disabled ? 0.35 : 1,
     });
@@ -71,23 +76,22 @@ const TrackBanner = ({
     onSelect?.();
     if (disabled) return;
 
+    if (isActive) {
+      status === 'playing' ? pauseSong() : resumeSong();
+      return;
+    }
+
     // Retrieve audio from Spotify API on click only with getAudioCallback
     if (audioSource === '' && getAudioCallback) {
       const src = await getAudioCallback().catch(() => undefined);
       // The endpoint 401s when signed out, so there may be no preview to play
       if (!src?.preview_url) return;
-      setPlayingTitle(src.name);
-      if (currentSong === src.name) {
-        status === 'playing' ? pauseSong() : resumeSong();
-      } else {
-        setSong(src.preview_url, src.name);
-      }
+      setFetchedSource(src.preview_url);
+      setSong(src.preview_url, src.name);
     }
     // Audio URL is received as props
-    else {
-      if (currentSong === audioSource) {
-        status === 'playing' ? pauseSong() : resumeSong();
-      } else audioSource && setSong(audioSource, topText);
+    else if (audioSource) {
+      setSong(audioSource, topText);
     }
   };
 
@@ -127,6 +131,26 @@ const TrackBanner = ({
         <meshBasicMaterial color={0xffffff} />
       </motion.mesh>
     </motion.group>
+  );
+};
+
+const ArtworkBanner = ({
+  imageURL,
+  ...props
+}: TrackBannerProps & { imageURL: string }) => (
+  <BannerBox {...props} texture={useLoader(THREE.TextureLoader, imageURL)} />
+);
+
+const TrackBanner = ({ imageURL, ...props }: TrackBannerProps) => {
+  const plain = <BannerBox {...props} texture={null} />;
+  if (!imageURL) return plain;
+
+  return (
+    <ArtworkBoundary key={imageURL} fallback={plain}>
+      <Suspense fallback={null}>
+        <ArtworkBanner {...props} imageURL={imageURL} />
+      </Suspense>
+    </ArtworkBoundary>
   );
 };
 

@@ -54,7 +54,7 @@ const ArtistScene = ({
         bottomText={artist.name}
         // Artists have no preview of their own; one is fetched on click.
         audioSource=''
-        imageURL={artist.images[0].url}
+        imageURL={artist.images[0]?.url}
         textOn='hover'
         accentColor={genreColor(artist.genres)}
         disabled={!canPlay(artist)}

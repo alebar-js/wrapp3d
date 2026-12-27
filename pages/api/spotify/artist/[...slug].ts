@@ -11,31 +11,31 @@ const relatedArtists = async (
   artistId: string,
   req: NextApiRequest,
   res: NextApiResponse,
-  accessToken: string
+  refreshToken: string
 ) => {
-  const response = await getArtistRelated(accessToken, artistId);
-  console.log(response);
-  return res.status(200).json(response.data.items);
+  const response = await getArtistRelated(refreshToken, artistId);
+  // Spotify returns { artists: [...] } here, not { items: [...] }.
+  return res.status(200).json(response.data.artists);
 };
 
 const artistTopTracks = async (
   artistId: string,
   req: NextApiRequest,
   res: NextApiResponse,
-  accessToken: string
+  refreshToken: string
 ) => {
-  const response = await getArtistTop(accessToken, artistId);
-
-  return res.status(200).json(response.data.items);
+  const response = await getArtistTop(refreshToken, artistId);
+  // Spotify returns { tracks: [...] } here, not { items: [...] }.
+  return res.status(200).json(response.data.tracks);
 };
 
 const artistRandomTopTrack = async (
   artistId: string,
   req: NextApiRequest,
   res: NextApiResponse,
-  accessToken: string
+  refreshToken: string
 ) => {
-  const items = await getArtistTop(accessToken, artistId);
+  const items = await getArtistTop(refreshToken, artistId);
   return res
     .status(200)
     .json(
@@ -48,28 +48,31 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const artistId = slug?.[0];
   const method = slug?.[1];
   const session = await getSession({ req });
-  if (!session) return;
+  if (!session) return res.status(401).json({ error: 'Not authenticated' });
   if (!artistId) {
-    return;
+    return res.status(400).json({ error: 'Missing artist id' });
   }
 
   switch (method) {
     case 'albums': {
-      return;
+      return res.status(501).json({ error: 'Not implemented' });
     }
     case 'top-tracks': {
-      return artistTopTracks(artistId, req, res, session.token.accessToken);
+      return artistTopTracks(artistId, req, res, session.token.refreshToken);
     }
     case 'related-artists': {
-      return relatedArtists(artistId, req, res, session.token.accessToken);
+      return relatedArtists(artistId, req, res, session.token.refreshToken);
     }
     case 'random-top-track': {
       return artistRandomTopTrack(
         artistId,
         req,
         res,
-        session.token.accessToken
+        session.token.refreshToken
       );
+    }
+    default: {
+      return res.status(404).json({ error: `Unknown method '${method}'` });
     }
   }
 };

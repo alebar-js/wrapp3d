@@ -9,7 +9,11 @@ declare module 'next-auth' {
     token: JWT;
     user: User;
   }
+}
+
+declare module 'next-auth/jwt' {
   interface JWT {
-    accessToken: string;
+    /** Spotify refresh token; exchanged for an access token on every API call. */
+    refreshToken: string;
   }
 }

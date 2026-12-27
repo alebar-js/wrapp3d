@@ -6,7 +6,14 @@ const basic = Buffer.from(`${client_id}:${client_secret}`).toString('base64');
 const SPOTIFY_API = 'https://api.spotify.com/v1';
 const TOKEN_API = 'https://accounts.spotify.com/api/token';
 
-export const getAccessToken = async (refreshToken: string) => {
+type CachedToken = { access_token: string; expiresAt: number };
+
+// Every request used to buy a fresh access token, costing an extra round-trip
+// per call. Spotify's tokens last an hour, so hold them until just before expiry.
+const tokenCache = new Map<string, CachedToken>();
+const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+
+const requestAccessToken = async (refreshToken: string) => {
   const response = await fetch(TOKEN_API, {
     method: 'POST',
     headers: {
@@ -23,20 +30,39 @@ export const getAccessToken = async (refreshToken: string) => {
   return response.json();
 };
 
+export const getAccessToken = async (
+  refreshToken: string
+): Promise<{ access_token: string }> => {
+  const cached = tokenCache.get(refreshToken);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { access_token: cached.access_token };
+  }
+
+  const token = await requestAccessToken(refreshToken);
+  if (token.access_token) {
+    tokenCache.set(refreshToken, {
+      access_token: token.access_token,
+      // expires_in is seconds; fall back to a conservative 30 minutes.
+      expiresAt:
+        Date.now() +
+        (Number(token.expires_in) * 1000 || 1_800_000) -
+        TOKEN_EXPIRY_MARGIN_MS,
+    });
+  }
+  return token;
+};
+
 export const getUser = async (refreshToken: string) => {
-  console.log('getUser');
-  const { accessToken } = await getAccessToken(refreshToken);
-  console.log(accessToken);
+  const { access_token } = await getAccessToken(refreshToken);
   return axios.get(`${SPOTIFY_API}/me`, {
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${access_token}`,
       'user-agent': 'ANYTHING',
     },
   });
 };
 
 export const getUserPlaylists = async (refreshToken: string) => {
-  console.log('getPlaylists');
   const auth = await getAccessToken(refreshToken);
   const accessToken = auth.access_token;
   return axios.get(`${SPOTIFY_API}/me/playlists`, {
@@ -51,16 +77,16 @@ export const getUserTopItems = async (
   refreshToken: string,
   type: string,
   timeRange: string,
-  limit: number
+  limit: number,
+  offset: number = 0
 ) => {
   const token = await getAccessToken(refreshToken);
   const access_token = token.access_token;
-  console.log('TOKEN', token);
-  console.log('ACCESS_TOKEN', access_token);
-  let lim = limit as unknown as string;
   const params = new URLSearchParams({});
   timeRange && params.append('time_range', timeRange);
-  lim && params.append('limit', lim);
+  // Spotify caps a single page at 50.
+  params.append('limit', String(Math.min(limit || 50, 50)));
+  offset && params.append('offset', String(offset));
   const queryParams = params.toString();
 
   return axios.get(`${SPOTIFY_API}/me/top/${type}?${queryParams}`, {
@@ -71,7 +97,6 @@ export const getUserTopItems = async (
 };
 
 export const getArtist = async (refreshToken: string, artistId: string) => {
-  console.log('getArtist', refreshToken, artistId);
   const { access_token } = await getAccessToken(refreshToken);
   return axios.get(`${SPOTIFY_API}/artists/${artistId}`, {
     headers: {
@@ -84,7 +109,6 @@ export const getArtistRelated = async (
   refreshToken: string,
   artistId: string
 ) => {
-  console.log('getArtistRelated', refreshToken, artistId);
   const { access_token } = await getAccessToken(refreshToken);
   return axios.get(`${SPOTIFY_API}/artists/${artistId}/related-artists`, {
     headers: { Authorization: `Bearer ${access_token}` },
@@ -92,7 +116,6 @@ export const getArtistRelated = async (
 };
 
 export const getArtistTop = async (refreshToken: string, artistId: string) => {
-  console.log('getArtistTop', refreshToken, artistId);
   const { access_token } = await getAccessToken(refreshToken);
   return axios.get(`${SPOTIFY_API}/artists/${artistId}/top-tracks?market=US`, {
     headers: { Authorization: `Bearer ${access_token}` },
@@ -100,9 +123,7 @@ export const getArtistTop = async (refreshToken: string, artistId: string) => {
 };
 
 export const getTrack = async (refreshToken: string, trackId: string) => {
-  console.log('getTrack', refreshToken, trackId);
   const { access_token } = await getAccessToken(refreshToken);
-  console.log(access_token, trackId);
   return axios.get(`${SPOTIFY_API}/tracks/${trackId}`, {
     headers: { Authorization: `Bearer ${access_token}` },
   });
@@ -111,8 +132,6 @@ export const getTrack = async (refreshToken: string, trackId: string) => {
 export const getPlaylist = async (refreshToken: string, playlistId: string) => {
   const token = await getAccessToken(refreshToken);
   const access_token = token.access_token;
-  console.log('TOKEN', token);
-  console.log('ACCESS_TOKEN', access_token);
   return axios.get(`${SPOTIFY_API}/playlists/${playlistId}`, {
     headers: { Authorization: `Bearer ${access_token}` },
   });

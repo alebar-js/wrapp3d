@@ -1,5 +1,5 @@
 import { NextApiRequest, NextApiResponse } from 'next';
-import NextAuth, { JWT, NextAuthOptions, Session, User } from 'next-auth';
+import NextAuth, { NextAuthOptions } from 'next-auth';
 import Spotify, { SpotifyProfile } from 'next-auth/providers/spotify';
 
 const options: NextAuthOptions = {
@@ -23,24 +23,25 @@ const options: NextAuthOptions = {
       },
     }),
   ],
-  debug: true,
-  jwt: {
-    secret: 'test',
-  },
+  // next-auth's debug logger dumps the whole provider object — clientId and
+  // clientSecret included — on every sign-in. Opt in explicitly, never by
+  // default, and never in a shared environment.
+  debug: process.env.NEXTAUTH_DEBUG === 'true',
+  secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
     jwt: async ({ token, account, user }) => {
-      if (account) {
-        token.accessToken = account.refresh_token;
+      if (account?.refresh_token) {
+        token.refreshToken = account.refresh_token;
       }
       return token;
     },
-    session: async ({ token, user, session }) => {
-      //@ts-ignore
-      session = { ...session, token, ...user };
-      return session;
+    session: async ({ token, session }) => {
+      return { ...session, token };
     },
   },
 };
 
-export default (req: NextApiRequest, res: NextApiResponse) =>
+const handler = (req: NextApiRequest, res: NextApiResponse) =>
   NextAuth(req, res, options);
+
+export default handler;

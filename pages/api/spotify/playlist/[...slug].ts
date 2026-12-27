@@ -5,9 +5,9 @@ import { getPlaylist } from '../../../../lib/spotify';
 const getPlaylistById = async (
   playlistId: string,
   res: NextApiResponse,
-  accessToken: string
+  refreshToken: string
 ) => {
-  const response = await getPlaylist(accessToken, playlistId);
+  const response = await getPlaylist(refreshToken, playlistId);
   return res.status(200).json(response.data);
 };
 
@@ -15,12 +15,11 @@ const handler = async (req: NextApiRequest, res: NextApiResponse) => {
   const { slug } = req.query;
   const playlistId = slug?.[0];
   const session = await getSession({ req });
-  console.log('/API/PLAYLIST');
-  console.log('SESSION', session);
-  if (!session) return;
+  if (!session) return res.status(401).json({ error: 'Not authenticated' });
 
-  if (!playlistId) return;
-  return getPlaylistById(playlistId, res, session.token.accessToken);
+  if (!playlistId)
+    return res.status(400).json({ error: 'Missing playlist id' });
+  return getPlaylistById(playlistId, res, session.token.refreshToken);
 };
 
 export default handler;

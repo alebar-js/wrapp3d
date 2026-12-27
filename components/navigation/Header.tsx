@@ -11,9 +11,11 @@ const Header = () => {
       className="relative cursor-pointer"
       onClick={() => showDropdown(!dropdown)}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="w-10 inline-block rounded-full "
         src={data?.user.image!}
+        alt={data?.user.name ?? 'Profile'}
       />
       <span className="mx-2.5">{data?.user.name}</span>
       <svg viewBox="0 0 1024 1024" className="fill-white w-3 inline-block">

@@ -6,12 +6,14 @@ import { TrackballControls } from '@react-three/drei';
 import Banner from '../Banner/';
 import AudioControls from '../AudioControls';
 import { useSession } from 'next-auth/react';
+import Link from 'next/link';
 import { satelliteTrack } from '../../util/constants';
-import styles from './Homepage.module.css'
+import styles from './Homepage.module.css';
 
 const Home = () => {
   const [track, setTrack] = useState<Track>();
   const session = useSession();
+  const signedIn = session.status === 'authenticated';
 
   useEffect(() => {
     if (session.status === 'authenticated') {
@@ -46,8 +48,16 @@ const Home = () => {
               months or year, using 3D rendering software. Listen to previews of
               your favorite tracks, or artists&apos; top tracks!
             </p>
-            <button className={styles.button} style={{ margin: 5}}>Explore Tracks</button>
-            <button className={styles.button} style={{ margin: 5}}>Explore Artists</button>
+            <Link href={signedIn ? '/top-tracks' : '/demo-tracks'}>
+              <button className={styles.button} style={{ margin: 5 }}>
+                Explore Tracks
+              </button>
+            </Link>
+            <Link href={signedIn ? '/top-artists' : '/demo-artists'}>
+              <button className={styles.button} style={{ margin: 5 }}>
+                Explore Artists
+              </button>
+            </Link>
           </div>
         </div>
         <div className='w-[50%] relative'>
